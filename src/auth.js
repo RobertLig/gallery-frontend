@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { apiRequest, clearSession, getAccessToken, getStoredUser, refreshSession, saveSession } from "./api";
 
 const AuthContext = createContext(null);
@@ -7,13 +7,16 @@ export function AuthProvider({ children }) {
   const [accessToken, setAccessToken] = useState(getAccessToken);
   const [user, setUser] = useState(getStoredUser);
   const [isRestoring, setIsRestoring] = useState(true);
+  const sessionVersion = useRef(0);
 
   useEffect(() => {
     const onSession = (event) => {
+      sessionVersion.current += 1;
       setAccessToken(event.detail.accessToken);
       setUser(event.detail.user || null);
     };
     const onExpired = () => {
+      sessionVersion.current += 1;
       setAccessToken("");
       setUser(null);
     };
@@ -21,17 +24,18 @@ export function AuthProvider({ children }) {
     window.addEventListener("nurt:session-expired", onExpired);
 
     const restore = async () => {
+      const versionAtStart = sessionVersion.current;
       try {
         const token = getAccessToken();
         if (token) {
           const currentUser = await apiRequest("/users/me", { token });
-          setUser(currentUser);
+          if (sessionVersion.current === versionAtStart) setUser(currentUser);
         } else {
           const session = await refreshSession();
-          setUser(session.user || null);
+          if (sessionVersion.current === versionAtStart) setUser(session.user || null);
         }
       } catch (error) {
-        if (error?.status === 401) clearSession();
+        if (error?.status === 401 && sessionVersion.current === versionAtStart) clearSession();
       } finally {
         setIsRestoring(false);
       }

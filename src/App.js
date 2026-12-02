@@ -91,7 +91,7 @@ function Logo() {
 }
 
 function Header() {
-  const { user, signOut } = useAuth();
+  const { user, isRestoring, signOut } = useAuth();
   const location = useLocation();
   const [cartCount, setCartCount] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -99,7 +99,7 @@ function Header() {
 
   useEffect(() => {
     let active = true;
-    if (!user) {
+    if (!user || isRestoring) {
       setCartCount(0);
       return () => { active = false; };
     }
@@ -109,7 +109,7 @@ function Header() {
       if (active) setCartCount(0);
     });
     return () => { active = false; };
-  }, [user, location.pathname]);
+  }, [user, isRestoring, location.pathname]);
 
   useEffect(() => setMenuOpen(false), [location.pathname]);
   const handleSignOut = async () => {

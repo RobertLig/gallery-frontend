@@ -3,6 +3,8 @@ const API_BASE = configuredApiUrl.endsWith("/api/v1") ? configuredApiUrl : `${co
 const TOKEN_KEY = "nurt.accessToken";
 const USER_KEY = "nurt.user";
 let refreshPromise;
+let refreshPromiseVersion;
+let sessionVersion = 0;
 
 export function getAccessToken() {
   return window.sessionStorage.getItem(TOKEN_KEY) || "";
@@ -17,12 +19,14 @@ export function getStoredUser() {
 }
 
 export function saveSession(accessToken, user) {
+  sessionVersion += 1;
   window.sessionStorage.setItem(TOKEN_KEY, accessToken);
   if (user) window.sessionStorage.setItem(USER_KEY, JSON.stringify(user));
   window.dispatchEvent(new CustomEvent("nurt:session", { detail: { accessToken, user } }));
 }
 
 export function clearSession() {
+  sessionVersion += 1;
   window.sessionStorage.removeItem(TOKEN_KEY);
   window.sessionStorage.removeItem(USER_KEY);
   window.dispatchEvent(new Event("nurt:session-expired"));
@@ -59,8 +63,9 @@ function responseError(result, status) {
 }
 
 export async function refreshSession() {
-  if (!refreshPromise) {
-    refreshPromise = (async () => {
+  const versionAtStart = sessionVersion;
+  if (!refreshPromise || refreshPromiseVersion !== versionAtStart) {
+    const pending = (async () => {
       const response = await fetch(`${API_BASE}/auth/refresh`, {
         method: "POST",
         credentials: "include",
@@ -77,9 +82,15 @@ export async function refreshSession() {
       }
       saveSession(result.accessToken, result.user || getStoredUser());
       return result;
-    })().finally(() => {
-      refreshPromise = null;
-    });
+    })();
+    refreshPromise = pending;
+    refreshPromiseVersion = versionAtStart;
+    pending.finally(() => {
+      if (refreshPromise === pending) {
+        refreshPromise = null;
+        refreshPromiseVersion = null;
+      }
+    }).catch(() => {});
   }
   return refreshPromise;
 }
@@ -120,6 +131,9 @@ export async function apiRequest(path, { method = "GET", body, headers = {}, tok
       if (error.status === 401) clearSession();
       throw error;
     }
+  }
+  if (response.status === 401 && currentToken && !retry) {
+    clearSession();
   }
   if (!response.ok) {
     const error = new Error(responseError(result, response.status));
