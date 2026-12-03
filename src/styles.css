@@ -148,7 +148,7 @@ small { font-size: .83rem; }
 .nav-count { display: inline-grid; min-width: 21px; height: 21px; place-items: center; margin-left: .35rem; padding: 0 .3rem; border-radius: 999px; color: var(--primary-ink); background: var(--primary); font-size: .72rem; }
 .account-nav { display: flex; align-items: center; gap: .65rem; }
 .account-link { display: flex; align-items: center; gap: .45rem; }
-.account-link img, .avatar-fallback { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
+.account-link img, .account-link .avatar-fallback { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
 .avatar-fallback { display: grid; place-items: center; color: var(--primary-ink); background: var(--primary); }
 .nav-signout { padding: .4rem; border: 0; color: var(--muted); background: transparent; cursor: pointer; font-size: .85rem; }
 .menu-toggle { display: none; border: 0; background: transparent; font-size: 1.5rem; }
@@ -288,7 +288,7 @@ small { font-size: .83rem; }
 .cart-summary > p { max-width: 540px; margin: 0; color: var(--muted); text-align: right; }
 
 .profile-identity { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
-.profile-identity img { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; }
+.profile-identity img, .profile-identity .avatar-fallback { width: 58px; height: 58px; border-radius: 50%; object-fit: cover; }
 .profile-identity div { display: grid; }
 .profile-identity span { color: var(--muted); }
 .form-card { display: grid; gap: 1rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }

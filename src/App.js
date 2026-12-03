@@ -4,6 +4,7 @@ import { apiRequest, downloadAccountExport, uploadPhoto } from "./api";
 import { AuthProvider, useAuth } from "./auth";
 import { formatMoney, language, locale, t } from "./i18n";
 import { convertPlnMinor, loadNbpRates, preferredCurrency } from "./rates";
+import UserAvatar from "./UserAvatar";
 
 const currencyEstimate = preferredCurrency();
 const CountryPhoneInput = React.lazy(() => import("./CountryPhoneInput"));
@@ -131,7 +132,7 @@ function Header() {
           {user ? (
             <div className="account-nav">
               <Link to="/profile" className="account-link">
-                {user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : <span className="avatar-fallback">{user.displayName?.slice(0, 1) || "•"}</span>}
+                <UserAvatar name={user.displayName} src={user.avatarUrl} />
                 <span>{t("navProfile")}</span>
               </Link>
               <button className="nav-signout" onClick={handleSignOut}>{t("signOut")}</button>
@@ -638,7 +639,7 @@ function Profile() {
     <p className="eyebrow">{user?.email}</p><h1>{t("profileTitle")}</h1>
     {notice && <Notice kind={notice === t("saved") ? "success" : notice === t("accountDeleted") ? "success" : "error"}>{notice}</Notice>}
     <form className="form-card" onSubmit={save}>
-      <div className="profile-identity">{user?.avatarUrl && <img src={user.avatarUrl} alt="" />}<div><strong>{user?.displayName}</strong><span>{user?.email}</span></div></div>
+      <div className="profile-identity"><UserAvatar name={user?.displayName} src={user?.avatarUrl} /><div><strong>{user?.displayName}</strong><span>{user?.email}</span></div></div>
       <label>{t("phone")}<Suspense fallback={<span className="hint">{t("loading")}</span>}><CountryPhoneInput country={initialCountry} value={phone} onChange={setPhone} enableSearch inputProps={{ name: "phone", autoComplete: "tel" }} /></Suspense></label>
       <p className="hint">{t("phoneHelp")}</p>
       <button className="button" disabled={busy}>{busy ? t("loading") : t("save")}</button>
