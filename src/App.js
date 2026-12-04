@@ -842,6 +842,7 @@ function PaintingEditor({ painting, onClose, onSaved }) {
   const [files, setFiles] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const pendingPhotoId = useRef(null);
   const setField = (event) => setValues((current) => ({ ...current, [event.target.name]: event.target.value }));
   const reorder = (from, to) => {
     const changed = [...photos];
@@ -859,6 +860,7 @@ function PaintingEditor({ painting, onClose, onSaved }) {
     event.preventDefault();
     setBusy(true);
     setError("");
+    let currentPaintingId = paintingId;
     try {
       if (files.some((file) => !["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5_000_000)) {
         throw new Error(t("photoFileError"));
@@ -873,14 +875,18 @@ function PaintingEditor({ painting, onClose, onSaved }) {
       const saved = paintingId
         ? await apiRequest(`/admin/paintings/${paintingId}`, { method: "PUT", body: request })
         : await apiRequest("/admin/paintings", { method: "POST", body: request });
+      currentPaintingId = saved.id;
       setPaintingId(saved.id);
       for (const file of files) {
         const intent = await apiRequest(`/admin/paintings/${saved.id}/photos`, {
           method: "POST",
           body: { contentType: file.type, fileSize: file.size, filename: file.name },
         });
+        pendingPhotoId.current = intent.id;
         await uploadPhoto(intent.uploadUrl, file, intent.headers);
         const completed = await apiRequest(`/admin/paintings/${saved.id}/photos/${intent.id}/complete`, { method: "POST" });
+        pendingPhotoId.current = null;
+        setFiles((current) => current.filter((selectedFile) => selectedFile !== file));
         if (completed?.photos) setPhotos(completed.photos);
       }
       if (photos.length) {
@@ -894,7 +900,17 @@ function PaintingEditor({ painting, onClose, onSaved }) {
       }
       onSaved();
     } catch (failure) {
-      setError(failure.message);
+      let message = failure.message;
+      if (pendingPhotoId.current) {
+        const failedPhotoId = pendingPhotoId.current;
+        pendingPhotoId.current = null;
+        try {
+          await apiRequest(`/admin/paintings/${currentPaintingId}/photos/${failedPhotoId}`, { method: "DELETE" });
+        } catch (cleanupFailure) {
+          message = `${message} (Could not clean up the failed photo upload: ${cleanupFailure.message})`;
+        }
+      }
+      setError(message);
     } finally {
       setBusy(false);
     }
@@ -919,7 +935,7 @@ function PaintingEditor({ painting, onClose, onSaved }) {
         <button type="button" aria-label="Move up" className="text-button" disabled={index === 0} onClick={() => reorder(index, index - 1)}>↑</button>
         <button type="button" aria-label="Move down" className="text-button" disabled={index === photos.length - 1} onClick={() => reorder(index, index + 1)}>↓</button>
       </div>)}</div>}
-      <label>{t("uploadPhotos")}<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => setFiles(Array.from(event.target.files || []))} /></label>
+      <label>{t("uploadPhotos")}<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => { setFiles(Array.from(event.target.files || [])); event.target.value = ""; }} /></label>
       {files.length > 0 && <ul className="pending-file-list">{files.map((file) => <li key={`${file.name}-${file.lastModified}`}>{file.name} · {(file.size / 1024 / 1024).toFixed(1)} MB</li>)}</ul>}
       <button className="button" disabled={busy}>{busy ? t("loading") : t("savePainting")}</button>
     </form>
