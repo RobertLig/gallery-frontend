@@ -164,17 +164,23 @@ function Layout() {
   return <><Header /><main className="page-shell"><Outlet /></main><Footer /></>;
 }
 
+function paintingText(painting, field) {
+  const polishField = `${field}Pl`;
+  return language === "pl" ? painting[polishField] || painting[field] : painting[field] || painting[polishField];
+}
+
 function PaintingCard({ painting, rates }) {
   const image = painting.photos?.[0]?.url;
+  const title = paintingText(painting, "title");
   return (
     <article className="painting-card">
-      <Link to={`/paintings/${painting.id}`} className="painting-image-link" aria-label={`${t("details")}: ${painting.title}`}>
-        {image ? <img className="painting-image" src={image} alt={painting.title} loading="lazy" /> : <div className="image-placeholder"><span>Nurt Art</span></div>}
+      <Link to={`/paintings/${painting.id}`} className="painting-image-link" aria-label={`${t("details")}: ${title}`}>
+        {image ? <img className="painting-image" src={image} alt={title} loading="lazy" /> : <div className="image-placeholder"><span>Nurt Art</span></div>}
         {painting.status !== "AVAILABLE" && <span className="status-pill">{t(painting.status?.toLowerCase()) || painting.status}</span>}
       </Link>
       <div className="painting-card-content">
-        <div className="card-kicker">{painting.medium}{painting.artworkYear ? ` · ${painting.artworkYear}` : ""}</div>
-        <h3><Link to={`/paintings/${painting.id}`}>{painting.title}</Link></h3>
+        <div className="card-kicker">{paintingText(painting, "medium")}{painting.artworkYear ? ` · ${painting.artworkYear}` : ""}</div>
+        <h3><Link to={`/paintings/${painting.id}`}>{title}</Link></h3>
         <Price minor={painting.priceMinor} currency={painting.currency} rates={rates} />
         <Link className="card-action" to={`/paintings/${painting.id}`}>{t("details")} <span aria-hidden="true">↗</span></Link>
       </div>
@@ -252,7 +258,7 @@ function Gallery({ rates }) {
   }, [currentPage, filters]);
   const { data, error, loading, reload } = usePageData(() => apiRequest(`/paintings?${params}`), [params]);
   const items = data?.items || [];
-  const mediums = [...new Set(items.map((painting) => painting.medium).filter(Boolean))].sort();
+  const mediums = [...new Set(items.map((painting) => paintingText(painting, "medium")).filter(Boolean))].sort();
   return (
     <section className="section-block page-top">
       <div className="page-title-row"><div><p className="eyebrow">{t("heroEyebrow")}</p><h1>{t("navGallery")}</h1></div><p className="muted">{data?.totalItems ?? "—"} {t("works")}</p></div>
@@ -324,19 +330,19 @@ function PaintingDetail({ rates }) {
   return (
     <section className="detail-layout page-top">
       <div className="detail-gallery">
-        {photos[photoIndex]?.url ? <img className="detail-main-image" src={photos[photoIndex].url} alt={painting.title} /> : <div className="detail-main-image image-placeholder"><span>Nurt Art</span></div>}
+        {photos[photoIndex]?.url ? <img className="detail-main-image" src={photos[photoIndex].url} alt={paintingText(painting, "title")} /> : <div className="detail-main-image image-placeholder"><span>Nurt Art</span></div>}
         {photos.length > 1 && <div className="thumbnail-row">{photos.map((photo, index) => <button key={photo.id} className={index === photoIndex ? "thumbnail active" : "thumbnail"} onClick={() => setPhotoIndex(index)} aria-label={`Photo ${index + 1}`}><img src={photo.url} alt="" /></button>)}</div>}
       </div>
       <div className="detail-copy">
         <Link to="/gallery" className="back-link">← {t("navGallery")}</Link>
-        <p className="eyebrow">{painting.medium}{painting.artworkYear ? ` · ${painting.artworkYear}` : ""}</p>
-        <h1>{painting.title}</h1>
+        <p className="eyebrow">{paintingText(painting, "medium")}{painting.artworkYear ? ` · ${painting.artworkYear}` : ""}</p>
+        <h1>{paintingText(painting, "title")}</h1>
         <div className="detail-price"><span>{t("price")}</span><Price minor={painting.priceMinor} currency={painting.currency} rates={rates} /></div>
-        <p className="detail-description">{painting.description}</p>
+        <p className="detail-description">{paintingText(painting, "description")}</p>
         <dl className="art-facts">
           <div><dt>{t("dimensions")}</dt><dd>{painting.widthCm} × {painting.heightCm} cm</dd></div>
           <div><dt>{t("year")}</dt><dd>{painting.artworkYear || "—"}</dd></div>
-          <div><dt>{t("mediumLabel")}</dt><dd>{painting.medium}</dd></div>
+          <div><dt>{t("mediumLabel")}</dt><dd>{paintingText(painting, "medium")}</dd></div>
         </dl>
         {painting.status === "AVAILABLE" && <button className="button button-wide" disabled={busy} onClick={addToCart}>{busy ? t("loading") : t("addCart")}</button>}
         {painting.status !== "AVAILABLE" && <Notice>{t(painting.status?.toLowerCase()) || painting.status}</Notice>}
@@ -349,14 +355,15 @@ function PaintingDetail({ rates }) {
 
 function AuctionCard({ auction, rates }) {
   const { data: painting } = usePageData(() => apiRequest(`/paintings/${auction.paintingId}`), [auction.paintingId]);
+  const title = language === "pl" ? auction.paintingTitlePl || auction.paintingTitle : auction.paintingTitle;
   return (
     <article className="auction-card">
       <Link to={`/auctions/${auction.id}`} className="painting-image-link">
-        {painting?.photos?.[0]?.url ? <img className="painting-image" src={painting.photos[0].url} alt={auction.paintingTitle} loading="lazy" /> : <div className="image-placeholder"><span>Nurt Art</span></div>}
+        {painting?.photos?.[0]?.url ? <img className="painting-image" src={painting.photos[0].url} alt={title} loading="lazy" /> : <div className="image-placeholder"><span>Nurt Art</span></div>}
       </Link>
       <div className="auction-card-content">
         <p className="eyebrow">{t("endsIn")} · <AuctionCountdown endsAt={auction.endsAt} /></p>
-        <h3><Link to={`/auctions/${auction.id}`}>{auction.paintingTitle}</Link></h3>
+        <h3><Link to={`/auctions/${auction.id}`}>{title}</Link></h3>
         <div className="auction-current"><span>{t("currentBid")}</span><Price minor={auction.currentPriceMinor} currency={auction.currency} rates={rates} /></div>
         <p className="muted">{auction.bidCount} {t("bids")}</p>
         <Link className="card-action" to={`/auctions/${auction.id}`}>{t("placeBid")} <span aria-hidden="true">↗</span></Link>
@@ -406,6 +413,7 @@ function AuctionDetail({ rates }) {
   if (loading) return <Loading />;
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!auction) return null;
+  const paintingTitle = language === "pl" ? auction.paintingTitlePl || auction.paintingTitle : auction.paintingTitle;
   const ended = auction.status !== "ACTIVE" || new Date(auction.endsAt).getTime() <= Date.now();
   const submitBid = async (event) => {
     event.preventDefault();
@@ -446,7 +454,7 @@ function AuctionDetail({ rates }) {
       <div className="detail-copy">
         <Link to="/auctions" className="back-link">← {t("auctionsTitle")}</Link>
         <p className="eyebrow">{t("endsIn")} · <AuctionCountdown endsAt={auction.endsAt} /></p>
-        <h1>{auction.paintingTitle}</h1>
+        <h1>{paintingTitle}</h1>
         <p className="muted">{auction.bidCount} {t("bids")}</p>
         <div className="detail-price"><span>{t("currentBid")}</span><Price minor={auction.currentPriceMinor} currency={auction.currency} rates={rates} /></div>
         {ended ? <Notice>{t("auctionEnded")}</Notice> : (
@@ -588,7 +596,7 @@ function Cart({ rates }) {
         <Link to={`/paintings/${item.paintingId}`} className="cart-thumb">
           {item.painting?.photos?.[0]?.url ? <img src={item.painting.photos[0].url} alt="" /> : <div className="image-placeholder" />}
         </Link>
-        <div className="cart-item-copy"><Link to={`/paintings/${item.paintingId}`}><strong>{item.painting?.title || "Nurt Art"}</strong></Link><small>{item.painting?.medium}</small>{!item.purchasable && <span className="unavailable-label">{t("unavailable")}</span>}</div>
+        <div className="cart-item-copy"><Link to={`/paintings/${item.paintingId}`}><strong>{item.painting ? paintingText(item.painting, "title") : "Nurt Art"}</strong></Link><small>{item.painting && paintingText(item.painting, "medium")}</small>{!item.purchasable && <span className="unavailable-label">{t("unavailable")}</span>}</div>
         <div className="cart-item-price">{item.painting && <Price minor={item.painting.priceMinor} currency={item.painting.currency} rates={rates} showEstimate={false} />}<button className="text-button" onClick={() => remove(item.paintingId)}>{t("remove")}</button></div>
       </article>)}</div>
       <div className="cart-summary"><div><span>{t("cartTotal")}</span><Price minor={cart.totalMinor} currency={cart.currency} rates={rates} /></div><p>{t("pickupBeforeCheckout")}</p><button className="button" disabled={busy || !items.some((item) => item.purchasable)} onClick={checkout}>{busy ? t("loading") : t("checkout")}</button></div>
@@ -820,7 +828,7 @@ function AdminPaintings() {
     {loading && <Loading />}
     {error && <ErrorState error={error} onRetry={reload} />}
     <div className="studio-paintings">{data?.items?.map((painting) => <article className="studio-painting" key={painting.id}>
-      <div>{painting.photos?.[0]?.url && <img src={painting.photos[0].url} alt="" />}<div><strong>{painting.title}</strong><span>{painting.status} · {formatMoney(painting.priceMinor, painting.currency)}</span></div></div>
+      <div>{painting.photos?.[0]?.url && <img src={painting.photos[0].url} alt="" />}<div><strong>{paintingText(painting, "title")}</strong><span>{painting.status} · {formatMoney(painting.priceMinor, painting.currency)}</span></div></div>
       <div className="studio-actions">
         <button className="text-button" onClick={() => setSelected(painting)}>{t("editPainting")}</button>
         {painting.status === "AVAILABLE" && <button className="text-button" onClick={() => startAuction(painting)}>{t("startAuction")}</button>}
@@ -835,14 +843,46 @@ function PaintingEditor({ painting, onClose, onSaved }) {
   const [paintingId, setPaintingId] = useState(painting.id || null);
   const [values, setValues] = useState({
     title: painting.title || "", description: painting.description || "", medium: painting.medium || "",
+    titlePl: painting.titlePl || "", descriptionPl: painting.descriptionPl || "", mediumPl: painting.mediumPl || "",
     widthCm: painting.widthCm || "", heightCm: painting.heightCm || "", artworkYear: painting.artworkYear || "",
     price: painting.priceMinor ? (painting.priceMinor / 100).toFixed(2) : "", status: painting.status || "DRAFT",
   });
   const [photos, setPhotos] = useState(painting.photos || []);
   const [files, setFiles] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [translating, setTranslating] = useState(false);
   const [error, setError] = useState("");
   const pendingPhotoId = useRef(null);
+  const translateFields = async () => {
+    const sourceLanguage = language;
+    const targetLanguage = sourceLanguage === "en" ? "pl" : "en";
+    const suffix = sourceLanguage === "pl" ? "Pl" : "";
+    setTranslating(true);
+    setError("");
+    try {
+      const translated = await apiRequest("/admin/painting-translations", {
+        method: "POST",
+        body: {
+          sourceLanguage,
+          targetLanguage,
+          title: values[`title${suffix}`],
+          description: values[`description${suffix}`],
+          medium: values[`medium${suffix}`],
+        },
+      });
+      const targetSuffix = targetLanguage === "pl" ? "Pl" : "";
+      setValues((current) => ({
+        ...current,
+        [`title${targetSuffix}`]: translated.title,
+        [`description${targetSuffix}`]: translated.description,
+        [`medium${targetSuffix}`]: translated.medium,
+      }));
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setTranslating(false);
+    }
+  };
   const setField = (event) => setValues((current) => ({ ...current, [event.target.name]: event.target.value }));
   const reorder = (from, to) => {
     const changed = [...photos];
@@ -868,6 +908,9 @@ function PaintingEditor({ painting, onClose, onSaved }) {
       if (files.length + photos.length > 10) throw new Error(t("photoCountError"));
       const request = {
         title: values.title.trim(), description: values.description.trim(), medium: values.medium.trim(),
+        titlePl: values.titlePl.trim() || null,
+        descriptionPl: values.descriptionPl.trim() || null,
+        mediumPl: values.mediumPl.trim() || null,
         widthCm: Number(values.widthCm), heightCm: Number(values.heightCm),
         artworkYear: values.artworkYear ? Number(values.artworkYear) : null,
         priceMinor: Math.round(Number(values.price.replace(",", ".")) * 100), status: values.status,
@@ -920,10 +963,25 @@ function PaintingEditor({ painting, onClose, onSaved }) {
     <h2 id="editor-title">{paintingId ? t("editPainting") : t("newPainting")}</h2>
     {error && <Notice kind="error">{error}</Notice>}
     <form className="editor-form" onSubmit={save}>
-      <label>{t("title")}<input name="title" maxLength="200" required value={values.title} onChange={setField} /></label>
-      <label>{t("description")}<textarea name="description" rows="5" maxLength="10000" required value={values.description} onChange={setField} /></label>
+      <div className="translation-field">
+        <label>{t("titleEnglish")}<input name="title" maxLength="200" required value={values.title} onChange={setField} /></label>
+        <label>{t("titlePolish")}<input name="titlePl" maxLength="200" value={values.titlePl} onChange={setField} /></label>
+      </div>
+      <div className="translation-field">
+        <label>{t("descriptionEnglish")}<textarea name="description" rows="5" maxLength="10000" required value={values.description} onChange={setField} /></label>
+        <label>{t("descriptionPolish")}<textarea name="descriptionPl" rows="5" maxLength="10000" value={values.descriptionPl} onChange={setField} /></label>
+      </div>
+      <div className="translation-field">
+        <label>{t("mediumEnglish")}<input name="medium" maxLength="120" required value={values.medium} onChange={setField} /></label>
+        <label>{t("mediumPolish")}<input name="mediumPl" maxLength="120" value={values.mediumPl} onChange={setField} /></label>
+      </div>
+      <div className="translation-controls">
+        <p>{t("translationHelp")}</p>
+        <button type="button" className="button button-quiet" disabled={busy || translating} onClick={translateFields}>
+          {translating ? t("translating") : t(language === "en" ? "translateToPolish" : "translateToEnglish")}
+        </button>
+      </div>
       <div className="form-columns">
-        <label>{t("medium")}<input name="medium" maxLength="120" required value={values.medium} onChange={setField} /></label>
         <label>{t("pricePln")}<input name="price" type="number" min="0.01" step="0.01" required value={values.price} onChange={setField} /></label>
         <label>{t("width")}<input name="widthCm" type="number" min="0.01" step="0.01" required value={values.widthCm} onChange={setField} /></label>
         <label>{t("height")}<input name="heightCm" type="number" min="0.01" step="0.01" required value={values.heightCm} onChange={setField} /></label>
@@ -937,7 +995,7 @@ function PaintingEditor({ painting, onClose, onSaved }) {
       </div>)}</div>}
       <label>{t("uploadPhotos")}<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => { setFiles(Array.from(event.target.files || [])); event.target.value = ""; }} /></label>
       {files.length > 0 && <ul className="pending-file-list">{files.map((file) => <li key={`${file.name}-${file.lastModified}`}>{file.name} · {(file.size / 1024 / 1024).toFixed(1)} MB</li>)}</ul>}
-      <button className="button" disabled={busy}>{busy ? t("loading") : t("savePainting")}</button>
+      <button className="button" disabled={busy || translating}>{busy ? t("loading") : t("savePainting")}</button>
     </form>
   </section></div>;
 }

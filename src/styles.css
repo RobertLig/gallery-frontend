@@ -354,6 +354,10 @@ small { font-size: .83rem; }
 .editor-modal h2 { padding-right: 2rem; }
 .editor-form { display: grid; gap: 1rem; }
 .form-columns { display: grid; grid-template-columns: repeat(2, 1fr); gap: .9rem; }
+.translation-field { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
+.translation-controls { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.translation-controls p { margin: 0; color: var(--muted); font-size: .88rem; }
+.translation-controls .button { flex: 0 0 auto; }
 .photo-sort-list { display: grid; gap: .5rem; }
 .photo-sort-list > p { margin: 0; color: var(--muted); font-size: .88rem; }
 .photo-sort-list > div { display: flex; align-items: center; gap: .7rem; padding: .45rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--surface); cursor: grab; }
@@ -428,7 +432,8 @@ small { font-size: .83rem; }
   .cart-summary > div { justify-content: space-between; gap: .5rem; }
   .cart-summary > p { text-align: left; }
   .cart-summary .button { width: 100%; }
-  .form-columns { grid-template-columns: 1fr; }
+  .form-columns, .translation-field { grid-template-columns: 1fr; }
+  .translation-controls { align-items: stretch; flex-direction: column; }
   .profile-actions { align-items: stretch; }
   .profile-actions > * { width: 100%; }
   .studio-painting { align-items: start; flex-direction: column; }
